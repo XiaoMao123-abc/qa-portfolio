@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """pytest 全局 fixture 与钩子。
 
-这里放置跨用例共享的对象（客户端、接口实例）以及日志初始化，
-用例文件里通过 fixture 名字直接引用，不需要 import 具体实现。
+这里放置跨用例共享的对象（客户端、接口实例）以及日志 / Allure 报告的
+运行环境信息，用例文件里通过 fixture 名字直接引用，不需要 import 具体实现。
 """
 
 import logging
@@ -22,7 +22,7 @@ from api.httpbin_api import HttpbinApi     # noqa: E402
 
 
 def pytest_configure(config):
-    """会话启动时初始化日志，输出到控制台与 logs/ 文件。"""
+    """会话启动时初始化日志，并把运行环境写入 Allure 报告。"""
     os.makedirs(settings.LOG_DIR, exist_ok=True)
     logging.basicConfig(
         level=logging.INFO,
@@ -34,6 +34,30 @@ def pytest_configure(config):
             ),
         ],
     )
+
+    # Allure 环境信息（显示在报告首页 Environment 区块）
+    allure_dir = getattr(config.option, "allure_report_dir", None)
+    if allure_dir:
+        os.makedirs(allure_dir, exist_ok=True)
+        env = {
+            "BASE_URL": settings.BASE_URL,
+            "Python": sys.version.split()[0],
+            "Platform": sys.platform,
+            "Timeout(s)": str(settings.TIMEOUT),
+            "Throttle(s)": str(getattr(settings, "MIN_INTERVAL", 0.6)),
+        }
+        with open(os.path.join(allure_dir, "environment.properties"),
+                  "w", encoding="utf-8") as f:
+            for k, v in env.items():
+                f.write(f"{k}={v}\n")
+
+        # 便于在报告中标注被测对象
+        with open(os.path.join(allure_dir, "categories.json"),
+                  "w", encoding="utf-8") as f:
+            f.write(
+                '[{"name": "服务端异常", "matchedStatuses": ["broken"]},'
+                ' {"name": "断言失败", "matchedStatuses": ["failed"]}]'
+            )
 
 
 @pytest.fixture(scope="session")

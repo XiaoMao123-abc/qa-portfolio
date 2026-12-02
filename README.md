@@ -31,6 +31,7 @@ qa-portfolio/
     │   └── test_data.py
     ├── utils/                   # 工具层
     │   └── http_client.py       # HTTP 客户端封装、日志、限流保护
+    ├── docs/                    # 报告截图（供 README 引用）
     ├── conftest.py              # 全局 fixture 与日志初始化
     ├── pytest.ini               # pytest 配置
     └── requirements.txt
@@ -42,11 +43,22 @@ qa-portfolio/
 
 基于 pytest + requests 的分层接口自动化框架。分层目的是让接口变更时只需改动 api 层，用例层不受影响。
 
+### 测试报告预览
+
+![Allure 报告概览](api-test-framework/docs/allure-overview.png)
+
+*56 条用例全部通过，通过率 100%，环境信息自动写入报告*
+
+![Allure 按功能模块分组](api-test-framework/docs/allure-behaviors.png)
+
+*按功能模块分组的用例明细，可看到每组用例的具体场景、输入数据与耗时*
+
 ### 框架特点
 
 - **四层分离**：config（配置）/ api（接口封装）/ cases（用例）/ data（数据）各自独立，避免用例里硬编码 URL 和参数
 - **Session 复用**：整轮测试共用一个 requests.Session，减少重复建连
 - **日志可追溯**：每次请求与响应（含耗时、报文）自动写入 `logs/api-test.log`，出问题能还原现场
+- **Allure 报告**：按功能模块 / 用户故事 / 严重级别组织，每条用例带执行步骤与附件
 - **限流保护**：内置请求最小间隔控制，避免批量执行时被服务端频控误判
 - **凭据不落库**：账号密码一律从环境变量读取，仓库中只保留占位值
 
@@ -66,8 +78,19 @@ export BASE_URL=https://your-api-host.com # Linux / macOS
 ```bash
 cd api-test-framework
 pip install -r requirements.txt
+
+# 只跑用例
 python -m pytest
+
+# 跑用例并生成 Allure 报告
+python -m pytest --alluredir=allure-results
+allure serve allure-results          # 本地预览
+allure generate allure-results -o allure-report --clean   # 生成静态报告
 ```
+
+> 查看静态报告时不要直接双击 `index.html`，浏览器会拦截其数据请求导致页面空白。
+> 在 `api-test-framework` 目录下执行 `python -m http.server 8899`，
+> 然后访问 `http://127.0.0.1:8899/allure-report/index.html`。
 
 ### 用例覆盖
 
@@ -102,9 +125,9 @@ python -m pytest
 
 ### 后续规划
 
-- [ ] 接入 Allure 生成可视化报告
+- [x] 接入 Allure 生成可视化报告
 - [ ] 增加 YAML 数据驱动，支持环境切换（dev / test / prod）
-- [ ] 接入 Jenkins 实现每日定时巡检
+- [ ] 接入 Jenkins / GitHub Actions 实现每次提交自动执行
 
 ---
 

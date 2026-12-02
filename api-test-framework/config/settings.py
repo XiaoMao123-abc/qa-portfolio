@@ -14,6 +14,10 @@ BASE_URL = os.getenv("BASE_URL", "https://httpbin.org")
 # 接口超时（秒）。测试环境响应慢时可调大，但不要超过 30
 TIMEOUT = int(os.getenv("API_TIMEOUT", "10"))
 
+# 两次请求之间的最小间隔（秒）。被测服务若有频控，
+# 该值过小会触发 429 并被误判为接口异常；设为 0 可关闭节流。
+MIN_INTERVAL = float(os.getenv("API_MIN_INTERVAL", "0.6"))
+
 # ---------------------------------------------------------------
 # 认证凭据：一律从环境变量读取，仓库中不存放真实值
 # 本地跑之前可在终端设置，或写进 .env（.env 已被 .gitignore 排除）
